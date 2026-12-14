@@ -200,6 +200,16 @@ export default function AdminDashboard() {
           </svg>
       ),
     },
+    {
+      title: 'Cooking',
+      href: '/admin/cooking-assignment',
+      iconBg: '#FFF7ED',
+      icon: (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EA580C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 2C8.13 2 5 4.13 5 7c0 2 1 3.5 3 4.5V13h8v-1.5c2-1 3-2.5 3-4.5 0-2.87-3.13-5-7-5z"/><rect x="7" y="13" width="10" height="3" rx="1"/><path d="M9 16v2a3 3 0 0 0 6 0v-2"/>
+          </svg>
+      ),
+    },
   ]
 
   return (

@@ -9,6 +9,12 @@ import PageLoader from '../components/PageLoader'
  * User Dashboard (Home screen)
  * Shows this week's menus with inline opt-in + optional item toggles.
  * Menu display and opt-in are merged into one card per menu.
+ *
+ * HOF household logic:
+ * - effectiveUserId = userProfile.hof_id || user.id
+ * - All thaali_selections are stored under the HOF's user_id
+ * - RLS policies allow household members to read/write HOF's rows
+ * - NO RPCs needed — direct Supabase queries with effectiveUserId
  */
 
 function getWeekStart(offset = 0) {
@@ -40,9 +46,9 @@ const mainBadge = { bg: '#E8F5EE', color: '#3A9B68' }
  * Sat–Sun: menus hidden entirely
  */
 function getThaaliPhase() {
-  // const day = new Date().getDay() // 0=Sun … 6=Sat
-  // if (day === 0 || day === 6) return 'hidden'
-  // if (day >= 4) return 'locked'
+  const day = new Date().getDay() // 0=Sun … 6=Sat
+  if (day === 0 || day === 6) return 'hidden'
+  if (day >= 4) return 'locked'
   return 'open'
 }
 
@@ -58,6 +64,7 @@ export default function Dashboard() {
   const [collectionInfo, setCollectionInfo] = useState(null)
   const [collectingCity, setCollectingCity] = useState(null) // city user volunteered for
   const [saving, setSaving] = useState(null)
+  const [debugMsg, setDebugMsg] = useState('')
 
   const weekStart = getWeekStart()
   const thaaliPhase = getThaaliPhase() // 'open' | 'locked' | 'hidden'
@@ -65,20 +72,36 @@ export default function Dashboard() {
   const displayName = userProfile?.full_name || userProfile?.email?.split('@')[0] || 'User'
   const userCity = userProfile?.city || ''
 
+  // The key insight: all selections are stored under the HOF's user_id.
+  // If this user has a hof_id, they're a family member — use the HOF's id.
+  // If they ARE the HOF (is_hof=true, hof_id=null) or standalone, use their own id.
+  const effectiveUserId = userProfile?.hof_id || user?.id
+
   useEffect(() => {
-    if (user) fetchData()
-  }, [user])
+    if (user && userProfile) fetchData()
+  }, [user, userProfile])
 
   async function fetchData() {
     setLoading(true)
 
+    // Direct query — RLS household policies allow family members to see HOF's rows
     const [menuRes, selRes] = await Promise.all([
       supabase.from('menus').select('*').eq('week_start', weekStart).order('menu_number'),
-      supabase.from('thaali_selections').select('*').eq('week_start', weekStart).eq('user_id', user.id),
+      supabase
+          .from('thaali_selections')
+          .select('*')
+          .eq('user_id', effectiveUserId)
+          .eq('week_start', weekStart)
+          .order('menu_number'),
     ])
 
     const menuData = menuRes.data || []
     setMenus(menuData)
+
+    if (selRes.error) {
+      console.error('selections query error:', selRes.error)
+      setDebugMsg('Load error: ' + (selRes.error.message || JSON.stringify(selRes.error)))
+    }
 
     const selMap = {}
     for (const s of (selRes.data || [])) {
@@ -138,22 +161,23 @@ export default function Dashboard() {
     const existing = selections[menuNumber]
 
     if (existing) {
-      const newVal = !existing.opted_in
+      // Toggle opted_in on existing row
+      const newOptedIn = !existing.opted_in
       const { error } = await supabase
           .from('thaali_selections')
-          .update({ opted_in: newVal })
+          .update({ opted_in: newOptedIn })
           .eq('id', existing.id)
-      if (!error) {
-        setSelections(prev => ({
-          ...prev,
-          [menuNumber]: { ...existing, opted_in: newVal },
-        }))
+
+      if (error) {
+        console.error('toggle opt-in error:', error)
+        setDebugMsg('Opt-in error: ' + (error.message || JSON.stringify(error)))
       }
     } else {
-      const { data, error } = await supabase
+      // Create new selection under HOF's user_id
+      const { error } = await supabase
           .from('thaali_selections')
           .insert({
-            user_id: user.id,
+            user_id: effectiveUserId,
             week_start: weekStart,
             menu_number: menuNumber,
             opted_in: true,
@@ -161,21 +185,15 @@ export default function Dashboard() {
             wants_dessert: true,
             wants_fruit: true,
           })
-          .select()
-          .single()
-      if (!error && data) {
-        setSelections(prev => ({
-          ...prev,
-          [menuNumber]: {
-            id: data.id,
-            opted_in: true,
-            wants_roti: true,
-            wants_dessert: true,
-            wants_fruit: true,
-          },
-        }))
+
+      if (error) {
+        console.error('insert selection error:', error)
+        setDebugMsg('Opt-in error: ' + (error.message || JSON.stringify(error)))
       }
     }
+
+    // Re-fetch to ensure state is correct
+    await fetchData()
     setSaving(null)
   }
 
@@ -188,7 +206,11 @@ export default function Dashboard() {
         .from('thaali_selections')
         .update({ [field]: newVal })
         .eq('id', sel.id)
-    if (!error) {
+
+    if (error) {
+      console.error('toggle optional error:', error)
+      setDebugMsg('Optional toggle error: ' + (error.message || JSON.stringify(error)))
+    } else {
       setSelections(prev => ({
         ...prev,
         [menuNumber]: { ...sel, [field]: newVal },
@@ -201,6 +223,14 @@ export default function Dashboard() {
   return (
       <div style={styles.page}>
         <div style={styles.statusBar} />
+
+        {/* Debug banner — remove after fixing */}
+        {debugMsg && (
+            <div style={{ background: '#FEE2E2', color: '#DC2626', padding: '8px 16px', fontSize: 12, fontFamily: 'monospace', wordBreak: 'break-all' }}
+                 onClick={() => setDebugMsg('')}>
+              {debugMsg} <span style={{ float: 'right' }}>✕</span>
+            </div>
+        )}
 
         {/* Header */}
         <div style={styles.header}>

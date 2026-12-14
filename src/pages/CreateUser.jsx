@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
@@ -31,12 +31,28 @@ export default function CreateUser() {
     password: '',
     zone: 'Dortmund',
     role: 'User',
+    isHof: false,
+    hofId: '',
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [hofUsers, setHofUsers] = useState([])
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }))
+
+  // Load HOF users for the picker
+  useEffect(() => {
+    async function loadHofs() {
+      const { data } = await supabase
+          .from('users')
+          .select('id, full_name, city')
+          .eq('is_hof', true)
+          .order('full_name')
+      setHofUsers(data || [])
+    }
+    loadHofs()
+  }, [])
 
   async function handleCreate(e) {
     e.preventDefault()
@@ -63,21 +79,25 @@ export default function CreateUser() {
       if (!signUpData.user) throw new Error('User creation failed — check if email confirmation is disabled in Supabase')
 
       // 2. Insert profile row via main client (as admin — RLS allows)
+      const insertRow = {
+        id: signUpData.user.id,
+        email: fakeEmail,
+        username: form.username.trim().toLowerCase(),
+        full_name: form.name.trim(),
+        role: form.role.toLowerCase(),
+        city: form.zone.toLowerCase(),
+        is_hof: form.isHof,
+        hof_id: (!form.isHof && form.hofId) ? form.hofId : null,
+      }
+
       const { error: insertError } = await supabase
           .from('users')
-          .insert({
-            id: signUpData.user.id,
-            email: fakeEmail,
-            username: form.username.trim().toLowerCase(),
-            full_name: form.name.trim(),
-            role: form.role.toLowerCase(),
-            city: form.zone.toLowerCase(),
-          })
+          .insert(insertRow)
 
       if (insertError) throw insertError
 
       setSuccess(`${form.name} created successfully!`)
-      setForm({ name: '', username: '', password: '', zone: 'Dortmund', role: 'User' })
+      setForm({ name: '', username: '', password: '', zone: 'Dortmund', role: 'User', isHof: false, hofId: '' })
 
       // Navigate back after a moment
       setTimeout(() => navigate(-1), 1500)
@@ -177,6 +197,52 @@ export default function CreateUser() {
                   ))}
                 </div>
               </div>
+              {/* Head of Family */}
+              <div style={styles.field}>
+                <p style={styles.label}>Household</p>
+                <div
+                    style={styles.hofToggleRow}
+                    onClick={() => set('isHof', !form.isHof)}
+                >
+                  <div style={{ flex: 1 }}>
+                    <p style={styles.hofLabel}>Head of Family</p>
+                    <p style={styles.hofHint}>This person manages thaali for their household</p>
+                  </div>
+                  <button
+                      type="button"
+                      role="switch"
+                      aria-checked={form.isHof}
+                      onClick={e => { e.stopPropagation(); set('isHof', !form.isHof) }}
+                      style={{
+                        ...styles.toggle,
+                        background: form.isHof ? 'var(--primary)' : '#D1D5DB',
+                      }}
+                  >
+                  <span style={{
+                    ...styles.toggleKnob,
+                    transform: form.isHof ? 'translateX(16px)' : 'translateX(0)',
+                  }} />
+                  </button>
+                </div>
+
+                {!form.isHof && hofUsers.length > 0 && (
+                    <div style={{ marginTop: 10 }}>
+                      <p style={styles.label}>Assign to Head of Family</p>
+                      <select
+                          style={styles.select}
+                          value={form.hofId}
+                          onChange={e => set('hofId', e.target.value)}
+                      >
+                        <option value="">No household (standalone)</option>
+                        {hofUsers.map(h => (
+                            <option key={h.id} value={h.id}>
+                              {h.full_name} — {capitalize(h.city || '')}
+                            </option>
+                        ))}
+                      </select>
+                    </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -204,6 +270,11 @@ export default function CreateUser() {
         </form>
       </div>
   )
+}
+
+function capitalize(s) {
+  if (!s) return ''
+  return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 const styles = {
@@ -298,5 +369,57 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
+  },
+  hofToggleRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 12,
+    padding: '8px 0',
+    cursor: 'pointer',
+  },
+  hofLabel: {
+    fontSize: 13,
+    fontWeight: 600,
+    color: '#374151',
+    margin: 0,
+  },
+  hofHint: {
+    fontSize: 11,
+    color: '#9CA3AF',
+    margin: '1px 0 0',
+  },
+  toggle: {
+    width: 36,
+    height: 20,
+    borderRadius: 10,
+    padding: 2,
+    cursor: 'pointer',
+    transition: 'background 0.2s',
+    flexShrink: 0,
+    border: 'none',
+    outline: 'none',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  toggleKnob: {
+    width: 16,
+    height: 16,
+    borderRadius: '50%',
+    background: 'white',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
+    transition: 'transform 0.2s',
+    display: 'block',
+  },
+  select: {
+    width: '100%',
+    padding: '10px 14px',
+    borderRadius: 8,
+    border: '1.5px solid var(--border)',
+    fontSize: 13,
+    fontFamily: 'inherit',
+    color: '#1A1A1A',
+    background: 'white',
+    outline: 'none',
+    boxSizing: 'border-box',
   },
 }

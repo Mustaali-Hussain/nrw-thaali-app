@@ -145,6 +145,16 @@ export default function WeeklyMenu() {
             .from('menus')
             .insert(row)
         if (insertErr) throw insertErr
+
+        // Trigger auto-vote for users who have it enabled
+        try {
+          await supabase.rpc('auto_vote_for_menu', {
+            p_week_start: weekStart,
+            p_menu_number: editing,
+          })
+        } catch (autoErr) {
+          console.warn('Auto-vote trigger failed:', autoErr)
+        }
       }
 
       setSuccess('Menu saved!')
@@ -170,10 +180,10 @@ export default function WeeklyMenu() {
 
     setSaving(true)
     try {
-      const { error: delErr } = await supabase
-          .from('menus')
-          .delete()
-          .eq('id', existing.id)
+      // Use RPC to delete menu AND its thaali_selections together
+      const { error: delErr } = await supabase.rpc('admin_delete_menu', {
+        p_menu_id: existing.id,
+      })
       if (delErr) throw delErr
 
       await fetchMenus()

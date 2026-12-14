@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import BackHeader from '../components/BackHeader'
@@ -24,7 +24,26 @@ export default function Profile() {
 
   const [fullName, setFullName] = useState(displayName)
   const [selectedZone, setSelectedZone] = useState(userProfile?.city || 'dortmund')
+  const [autoVote, setAutoVote] = useState(userProfile?.auto_vote || false)
+  const [autoVoteRoti, setAutoVoteRoti] = useState(userProfile?.auto_vote_roti ?? true)
+  const [autoVoteDessert, setAutoVoteDessert] = useState(userProfile?.auto_vote_dessert ?? true)
+  const [autoVoteFruit, setAutoVoteFruit] = useState(userProfile?.auto_vote_fruit ?? true)
   const [saving, setSaving] = useState(false)
+
+  // Load the household's auto-vote settings via RPC (bypasses RLS)
+  // so all household members see the same toggle state
+  useEffect(() => {
+    async function loadHouseholdAutoVote() {
+      const { data } = await supabase.rpc('get_household_auto_vote')
+      if (data) {
+        setAutoVote(data.auto_vote || false)
+        setAutoVoteRoti(data.auto_vote_roti ?? true)
+        setAutoVoteDessert(data.auto_vote_dessert ?? true)
+        setAutoVoteFruit(data.auto_vote_fruit ?? true)
+      }
+    }
+    loadHouseholdAutoVote()
+  }, [])
   const [saveMsg, setSaveMsg] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [newPassword, setNewPassword] = useState('')
@@ -37,16 +56,31 @@ export default function Profile() {
     { id: 'dortmund', label: 'Dortmund' },
     { id: 'essen', label: 'Essen' },
     { id: 'düsseldorf', label: 'Düsseldorf' },
+    { id: 'köln', label: 'Köln' },
   ]
 
   async function handleSave() {
     setSaving(true)
     setSaveMsg('')
-    const { error } = await supabase
+
+    // Save name + zone to own row
+    const { error: profileError } = await supabase
         .from('users')
-        .update({ full_name: fullName.trim(), city: selectedZone })
+        .update({
+          full_name: fullName.trim(),
+          city: selectedZone,
+        })
         .eq('id', user.id)
-    if (error) {
+
+    // Sync auto-vote across the entire household via RPC
+    const { error: voteError } = await supabase.rpc('household_sync_auto_vote', {
+      p_auto_vote: autoVote,
+      p_auto_vote_roti: autoVoteRoti,
+      p_auto_vote_dessert: autoVoteDessert,
+      p_auto_vote_fruit: autoVoteFruit,
+    })
+
+    if (profileError || voteError) {
       setSaveMsg('Failed to save')
     } else {
       setSaveMsg('Saved!')
@@ -54,6 +88,10 @@ export default function Profile() {
       if (userProfile) {
         userProfile.full_name = fullName.trim()
         userProfile.city = selectedZone
+        userProfile.auto_vote = autoVote
+        userProfile.auto_vote_roti = autoVoteRoti
+        userProfile.auto_vote_dessert = autoVoteDessert
+        userProfile.auto_vote_fruit = autoVoteFruit
       }
       setTimeout(() => setSaveMsg(''), 2000)
     }
@@ -167,6 +205,63 @@ export default function Profile() {
                 </div>
               </div>
           ))}
+
+          {/* Auto Vote */}
+          <p className="section-title" style={{ marginTop: 8 }}>Auto Vote</p>
+          <div className="field-card">
+            <div style={styles.toggleRow}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={styles.toggleLabel}>Auto opt-in for Thaali</p>
+                <p style={styles.toggleHint}>Automatically opt into every new menu</p>
+              </div>
+              <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoVote}
+                  onClick={() => setAutoVote(!autoVote)}
+                  style={{
+                    ...styles.toggle,
+                    background: autoVote ? 'var(--primary)' : '#D1D5DB',
+                  }}
+              >
+              <span style={{
+                ...styles.toggleKnob,
+                transform: autoVote ? 'translateX(16px)' : 'translateX(0)',
+              }} />
+              </button>
+            </div>
+
+            {autoVote && (
+                <div style={styles.subToggles}>
+                  <p style={styles.subToggleTitle}>Include with each menu:</p>
+                  {[
+                    { key: 'roti', label: 'Roti', icon: '🫓', value: autoVoteRoti, setter: setAutoVoteRoti },
+                    { key: 'dessert', label: 'Dessert', icon: '🍮', value: autoVoteDessert, setter: setAutoVoteDessert },
+                    { key: 'fruit', label: 'Fruit', icon: '🍎', value: autoVoteFruit, setter: setAutoVoteFruit },
+                  ].map(item => (
+                      <div key={item.key} style={styles.subToggleRow}>
+                        <span style={styles.subIcon}>{item.icon}</span>
+                        <p style={styles.subToggleLabel}>{item.label}</p>
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={item.value}
+                            onClick={() => item.setter(!item.value)}
+                            style={{
+                              ...styles.toggleSmall,
+                              background: item.value ? 'var(--primary)' : '#D1D5DB',
+                            }}
+                        >
+                    <span style={{
+                      ...styles.toggleKnobSmall,
+                      transform: item.value ? 'translateX(12px)' : 'translateX(0)',
+                    }} />
+                        </button>
+                      </div>
+                  ))}
+                </div>
+            )}
+          </div>
 
           {/* Change Password */}
           <div className="field-card" style={{ marginTop: 8 }}>
@@ -288,6 +383,98 @@ const styles = {
     fontSize: 11,
     color: '#9CA3AF',
     marginTop: 4,
+  },
+  toggleRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  toggleLabel: {
+    fontSize: 14,
+    fontWeight: 600,
+    color: '#374151',
+    margin: 0,
+  },
+  toggleHint: {
+    fontSize: 11,
+    color: '#9CA3AF',
+    margin: '2px 0 0',
+  },
+  toggle: {
+    width: 36,
+    height: 20,
+    borderRadius: 10,
+    padding: 2,
+    cursor: 'pointer',
+    transition: 'background 0.2s',
+    flexShrink: 0,
+    border: 'none',
+    outline: 'none',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  toggleKnob: {
+    width: 16,
+    height: 16,
+    borderRadius: '50%',
+    background: 'white',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
+    transition: 'transform 0.2s',
+    display: 'block',
+  },
+  toggleSmall: {
+    width: 30,
+    height: 17,
+    borderRadius: 9,
+    padding: '1.5px 2px',
+    cursor: 'pointer',
+    transition: 'background 0.2s',
+    flexShrink: 0,
+    border: 'none',
+    outline: 'none',
+    display: 'flex',
+    alignItems: 'center',
+    marginLeft: 'auto',
+  },
+  toggleKnobSmall: {
+    width: 14,
+    height: 14,
+    borderRadius: '50%',
+    background: 'white',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.12)',
+    transition: 'transform 0.2s',
+    display: 'block',
+  },
+  subToggles: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTop: '1px solid #F3F4F6',
+  },
+  subToggleTitle: {
+    fontSize: 11,
+    fontWeight: 500,
+    color: '#9CA3AF',
+    margin: '0 0 8px',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  subToggleRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: '6px 0',
+  },
+  subIcon: {
+    fontSize: 14,
+    lineHeight: 1,
+  },
+  subToggleLabel: {
+    fontSize: 13,
+    fontWeight: 500,
+    color: '#374151',
+    margin: 0,
+    flex: 1,
   },
   pwError: {
     marginTop: 8,

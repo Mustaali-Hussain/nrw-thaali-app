@@ -23,6 +23,7 @@ import AddThaaliCost from './pages/AddThaaliCost'
 import BudgetExport from './pages/BudgetExport'
 import DabbaAdmin from './pages/DabbaAdmin'
 import ZoneStatus from './pages/ZoneStatus'
+import CookingAssignment from './pages/CookingAssignment'
 
 function LoadingScreen() {
     return (
@@ -86,6 +87,7 @@ function AppRoutes() {
             <Route path="/admin/feedback" element={<ProtectedRoute><AdminFeedback /></ProtectedRoute>} />
             <Route path="/admin/collection-settings" element={<ProtectedRoute><CollectionSettings /></ProtectedRoute>} />
             <Route path="/admin/zone-status" element={<ProtectedRoute><ZoneStatus /></ProtectedRoute>} />
+            <Route path="/admin/cooking-assignment" element={<ProtectedRoute><CookingAssignment /></ProtectedRoute>} />
             <Route path="/admin/dabba" element={<ProtectedRoute><DabbaAdmin /></ProtectedRoute>} />
 
             {/* Budget pages */}

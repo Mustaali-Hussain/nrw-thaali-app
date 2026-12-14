@@ -30,6 +30,8 @@ export default function CookingKhidmat() {
   const [expanded, setExpanded] = useState(null)
   // city → [name1, name2, ...]
   const [collectors, setCollectors] = useState({})
+  // "menuNumber-city" → cook name (taken by someone else)
+  const [takenBy, setTakenBy] = useState({})
 
   const weekStart = getWeekStart()
 
@@ -37,18 +39,33 @@ export default function CookingKhidmat() {
 
   async function fetchData() {
     setLoading(true)
-    const [menuRes, volRes, selRes, usersRes, collVolRes] = await Promise.all([
+    const [menuRes, allVolRes, selRes, usersRes, collVolRes] = await Promise.all([
       supabase.from('menus').select('*').eq('week_start', weekStart).order('menu_number'),
-      supabase.from('cooking_volunteers').select('*').eq('week_start', weekStart).eq('user_id', user.id),
+      supabase.from('cooking_volunteers').select('*').eq('week_start', weekStart),
       supabase.from('thaali_selections').select('user_id, menu_number, opted_in, wants_roti, wants_dessert, wants_fruit').eq('week_start', weekStart).eq('opted_in', true),
       supabase.from('users').select('id, city, full_name, username'),
       supabase.from('collection_volunteers').select('user_id, city').eq('week_start', weekStart),
     ])
     setMenus(menuRes.data || [])
 
+    // Build user name map early (needed for takenBy)
+    const userNameMapTemp = {}
+    for (const u of (usersRes.data || [])) {
+      userNameMapTemp[u.id] = u.full_name || u.username || 'User'
+    }
+
     const signupMap = {}
-    for (const v of (volRes.data || [])) signupMap[`${v.menu_number}-${v.city}`] = true
+    const takenMap = {}
+    for (const v of (allVolRes.data || [])) {
+      const key = `${v.menu_number}-${v.city}`
+      if (v.user_id === user.id) {
+        signupMap[key] = true
+      } else {
+        takenMap[key] = userNameMapTemp[v.user_id] || 'Someone'
+      }
+    }
     setMySignups(signupMap)
+    setTakenBy(takenMap)
 
     // Build user lookups
     const userCityMap = {}
@@ -164,18 +181,24 @@ export default function CookingKhidmat() {
                           {CITIES.map(city => {
                             const key = `${mn}-${city}`
                             const on = !!mySignups[key]
+                            const taken = takenBy[key]
                             const busy = saving === key
+                            const disabled = !!taken || busy
                             return (
-                                <div key={city} onClick={() => toggleZone(mn, city)}
+                                <div key={city} onClick={() => !disabled && toggleZone(mn, city)}
                                      style={{
-                                       flex: 1, textAlign: 'center', padding: '7px 0',
+                                       flex: 1, textAlign: 'center', padding: taken ? '4px 0' : '7px 0',
                                        borderRadius: 8, border: '1.5px solid',
-                                       borderColor: on ? '#7C3AED' : '#E5E7EB',
-                                       background: on ? '#EDE9FE' : 'white',
-                                       cursor: 'pointer', opacity: busy ? 0.5 : 1,
+                                       borderColor: on ? '#7C3AED' : taken ? '#F3F4F6' : '#E5E7EB',
+                                       background: on ? '#EDE9FE' : taken ? '#F9FAFB' : 'white',
+                                       cursor: disabled ? 'default' : 'pointer',
+                                       opacity: busy ? 0.5 : taken ? 0.6 : 1,
                                        transition: 'all 0.15s',
                                      }}>
-                                  <span style={{ fontSize: 12, fontWeight: 600, color: on ? '#7C3AED' : '#374151' }}>{cap(city)}</span>
+                                  <span style={{ fontSize: 12, fontWeight: 600, color: on ? '#7C3AED' : taken ? '#9CA3AF' : '#374151' }}>{cap(city)}</span>
+                                  {taken && (
+                                      <p style={{ fontSize: 9, color: '#9CA3AF', margin: '1px 0 0', fontWeight: 500, lineHeight: 1.2 }}>🔒 {taken}</p>
+                                  )}
                                 </div>
                             )
                           })}

@@ -18,6 +18,8 @@ export default function EditUser() {
     zone: 'Dortmund',
     role: 'User',
     password: '',
+    isHof: false,
+    hofId: '',
   })
   const [original, setOriginal] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -26,18 +28,22 @@ export default function EditUser() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [hofUsers, setHofUsers] = useState([])
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }))
 
-  // Fetch user on mount
+  // Fetch user and HOF list on mount
   useEffect(() => {
     async function load() {
-      const { data, error: fetchErr } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', id)
-          .single()
+      const [userRes, hofRes] = await Promise.all([
+        supabase.from('users').select('*').eq('id', id).single(),
+        supabase.from('users').select('id, full_name, city').eq('is_hof', true).order('full_name'),
+      ])
 
+      // Filter out this user from HOF list (can't be their own HOF)
+      setHofUsers((hofRes.data || []).filter(h => h.id !== id))
+
+      const { data, error: fetchErr } = userRes
       if (fetchErr || !data) {
         setError('User not found')
         setLoading(false)
@@ -50,6 +56,8 @@ export default function EditUser() {
         zone: capitalize(data.city || 'dortmund'),
         role: capitalize(data.role || 'user'),
         password: '',
+        isHof: data.is_hof || false,
+        hofId: data.hof_id || '',
       }
       setForm(loaded)
       setOriginal(loaded)
@@ -77,6 +85,8 @@ export default function EditUser() {
         email: usernameToEmail(form.username),
         role: form.role.toLowerCase(),
         city: form.zone.toLowerCase(),
+        is_hof: form.isHof,
+        hof_id: (!form.isHof && form.hofId) ? form.hofId : null,
       }
 
       const { error: updateErr } = await supabase
@@ -266,6 +276,53 @@ export default function EditUser() {
                 />
                 <p style={{ fontSize: 11, color: '#9CA3AF', marginTop: 4 }}>Min 6 characters</p>
               </div>
+
+              {/* Head of Family */}
+              <div>
+                <p style={styles.label}>Household</p>
+                <div
+                    style={styles.hofToggleRow}
+                    onClick={() => set('isHof', !form.isHof)}
+                >
+                  <div style={{ flex: 1 }}>
+                    <p style={styles.hofLabel}>Head of Family</p>
+                    <p style={styles.hofHint}>This person manages thaali for their household</p>
+                  </div>
+                  <button
+                      type="button"
+                      role="switch"
+                      aria-checked={form.isHof}
+                      onClick={e => { e.stopPropagation(); set('isHof', !form.isHof) }}
+                      style={{
+                        ...styles.toggle,
+                        background: form.isHof ? 'var(--primary)' : '#D1D5DB',
+                      }}
+                  >
+                  <span style={{
+                    ...styles.toggleKnob,
+                    transform: form.isHof ? 'translateX(16px)' : 'translateX(0)',
+                  }} />
+                  </button>
+                </div>
+
+                {!form.isHof && hofUsers.length > 0 && (
+                    <div style={{ marginTop: 8 }}>
+                      <p style={styles.label}>Assign to Head of Family</p>
+                      <select
+                          style={styles.select}
+                          value={form.hofId}
+                          onChange={e => set('hofId', e.target.value)}
+                      >
+                        <option value="">No household (standalone)</option>
+                        {hofUsers.map(h => (
+                            <option key={h.id} value={h.id}>
+                              {h.full_name} — {capitalize(h.city || '')}
+                            </option>
+                        ))}
+                      </select>
+                    </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -441,5 +498,57 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
+  },
+  hofToggleRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 12,
+    padding: '6px 0',
+    cursor: 'pointer',
+  },
+  hofLabel: {
+    fontSize: 13,
+    fontWeight: 600,
+    color: '#374151',
+    margin: 0,
+  },
+  hofHint: {
+    fontSize: 11,
+    color: '#9CA3AF',
+    margin: '1px 0 0',
+  },
+  toggle: {
+    width: 36,
+    height: 20,
+    borderRadius: 10,
+    padding: 2,
+    cursor: 'pointer',
+    transition: 'background 0.2s',
+    flexShrink: 0,
+    border: 'none',
+    outline: 'none',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  toggleKnob: {
+    width: 16,
+    height: 16,
+    borderRadius: '50%',
+    background: 'white',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
+    transition: 'transform 0.2s',
+    display: 'block',
+  },
+  select: {
+    width: '100%',
+    padding: '10px 14px',
+    borderRadius: 8,
+    border: '1.5px solid var(--border)',
+    fontSize: 13,
+    fontFamily: 'inherit',
+    color: '#1A1A1A',
+    background: 'white',
+    outline: 'none',
+    boxSizing: 'border-box',
   },
 }
