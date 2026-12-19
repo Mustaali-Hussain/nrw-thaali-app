@@ -295,19 +295,6 @@ export default function CookingKhidmat() {
                                         </div>
                                       </div>
 
-                                      {/* Collecting volunteers for this zone */}
-                                      {isOpen && collectors[city] && collectors[city].length > 0 && (
-                                          <div style={{ padding: '6px 12px 8px', background: '#F0FAF4', margin: '0 8px', borderRadius: 8, marginTop: 10, marginBottom: 6 }}>
-                                            <span style={{ fontSize: 10, fontWeight: 700, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.3 }}>📦 Collecting</span>
-                                            <div style={{ marginTop: 3 }}>
-                                              {collectors[city].map((name, ni) => (
-                                                  <span key={ni} style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
-                                      {name}{ni < collectors[city].length - 1 ? ', ' : ''}
-                                    </span>
-                                              ))}
-                                            </div>
-                                          </div>
-                                      )}
 
                                       {/* Expanded packing list */}
                                       {isOpen && users.length > 0 && (

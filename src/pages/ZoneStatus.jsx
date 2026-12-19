@@ -95,7 +95,7 @@ export default function ZoneStatus() {
                         <p style={styles.sectionTitle}>This Week</p>
                         {zoneStats.map((zone, i) => {
                             const totalCooks = Object.values(zone.cooksByMenu).reduce((s, arr) => s + arr.length, 0)
-                            const allGood = zone.optedIn > 0 && totalCooks > 0 && zone.collNames.length > 0
+                            const allGood = zone.optedIn > 0 && totalCooks > 0
                             const statusColor = allGood ? 'var(--primary)' : '#DC2626'
                             const isExpanded = expandedZone === i
                             return (
@@ -117,13 +117,9 @@ export default function ZoneStatus() {
                                             <p style={{ ...styles.zoneStatNum, color: 'var(--primary)' }}>{zone.optedIn}</p>
                                             <p style={styles.zoneStatLabel}>Thaalis</p>
                                         </div>
-                                        <div style={{ ...styles.zoneStat, borderLeft: '1px solid #F3F4F6', borderRight: '1px solid #F3F4F6' }}>
+                                        <div style={styles.zoneStat}>
                                             <p style={{ ...styles.zoneStatNum, color: totalCooks > 0 ? 'var(--primary)' : '#D1D5DB' }}>{totalCooks}</p>
                                             <p style={styles.zoneStatLabel}>Cook</p>
-                                        </div>
-                                        <div style={styles.zoneStat}>
-                                            <p style={{ ...styles.zoneStatNum, color: zone.collNames.length > 0 ? 'var(--primary)' : '#D1D5DB' }}>{zone.collNames.length}</p>
-                                            <p style={styles.zoneStatLabel}>Collecting</p>
                                         </div>
                                     </div>
 
@@ -145,15 +141,6 @@ export default function ZoneStatus() {
                                                 })}
                                             </div>
 
-                                            <div style={styles.detailSection}>
-                                                <p style={styles.detailSectionTitle}>📦 Collecting</p>
-                                                {zone.collNames.length > 0
-                                                    ? zone.collNames.map((name, ni) => (
-                                                        <p key={ni} style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)', margin: '2px 0' }}>{name}</p>
-                                                    ))
-                                                    : <span style={{ fontSize: 13, fontWeight: 600, color: '#D1D5DB' }}>—</span>
-                                                }
-                                            </div>
                                         </div>
                                     )}
                                 </div>

@@ -239,64 +239,9 @@ export default function Collection() {
                           <p style={{ fontSize: 12, color: '#9CA3AF', marginTop: 4 }}>Details not yet set</p>
                       )}
 
-                      {/* Volunteer section */}
-                      <div style={styles.volunteerSection}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2">
-                              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
-                              <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                            </svg>
-                            <span style={styles.volCount}>
-                        {zoneVols.length} {zoneVols.length === 1 ? 'collector' : 'collectors'}
-                      </span>
-                          </div>
-                          <button
-                              style={{
-                                ...styles.volBtn,
-                                background: iAmCollecting ? 'var(--primary)' : 'white',
-                                color: iAmCollecting ? 'white' : 'var(--primary)',
-                                borderColor: 'var(--primary)',
-                                opacity: saving || iVolunteeredElsewhere ? 0.5 : 1,
-                              }}
-                              onClick={() => !saving && handleVolunteer(zone)}
-                              disabled={saving}
-                          >
-                            {saving ? '...' : iAmCollecting ? '✓ Collecting' : "I'll collect"}
-                          </button>
-                        </div>
-
-                        {/* Show volunteer names */}
-                        {zoneVols.length > 0 && (
-                            <div style={styles.volNames}>
-                              {zoneVols.map(v => (
-                                  <span key={v.id} style={{
-                                    ...styles.volNameBadge,
-                                    background: v.user_id === user.id ? '#E8F5EE' : '#F3F4F6',
-                                    color: v.user_id === user.id ? 'var(--primary)' : '#374151',
-                                    fontWeight: v.user_id === user.id ? 600 : 400,
-                                  }}>
-                          {v.user_id === user.id ? 'You' : (v.full_name || 'Member')}
-                        </span>
-                              ))}
-                            </div>
-                        )}
-                      </div>
                     </div>
                 )
               })
-          )}
-
-          {/* Info note */}
-          {myVolunteer && (
-              <div style={styles.infoNote}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" style={{ flexShrink: 0, marginTop: 1 }}>
-                  <circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" />
-                </svg>
-                <p style={{ fontSize: 12, color: '#6B7280' }}>
-                  You are collecting from <strong>{ZONE_LABELS[myVolunteer.city]}</strong>. Tap the button again to cancel, or tap another zone to switch.
-                </p>
-              </div>
           )}
 
           <div style={{ height: 100 }} />

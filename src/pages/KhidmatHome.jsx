@@ -130,24 +130,17 @@ export default function KhidmatHome() {
       }
     }
 
-    // Collection volunteer check
-    const { data: volData } = await supabase
-        .from('collection_volunteers')
-        .select('city')
-        .eq('user_id', user.id)
-        .eq('week_start', weekStart)
-        .single()
+    // Collection info — show user's own zone
+    const myCity = userProfile?.city?.toLowerCase() || null
+    setCollectingCity(myCity)
 
-    const myCollectCity = volData?.city || null
-    setCollectingCity(myCollectCity)
-
-    if (myCollectCity) {
+    if (myCity) {
       const { data: colData } = await supabase
           .from('collection_settings')
           .select('*')
           .eq('week_start', weekStart)
-          .eq('city', myCollectCity)
-          .single()
+          .eq('city', myCity)
+          .maybeSingle()
       setCollectionInfo(colData || null)
     } else {
       setCollectionInfo(null)
@@ -456,8 +449,8 @@ export default function KhidmatHome() {
                       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="1.5" style={{ marginBottom: 6 }}>
                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
                       </svg>
-                      <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 4 }}>No collection zone selected</p>
-                      <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)' }}>Tap to choose a zone</p>
+                      <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 4 }}>No collection zone set</p>
+                      <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)' }}>Set your zone in Profile</p>
                     </div>
                 )}
 
