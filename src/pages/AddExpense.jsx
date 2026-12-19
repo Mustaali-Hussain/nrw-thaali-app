@@ -117,7 +117,11 @@ export default function AddExpense() {
 
           <div style={styles.field}>
             <label style={styles.label}>Paid By *</label>
-            <input style={styles.input} placeholder="e.g. Bhai Saheb" value={form.paid_by} onChange={e => set('paid_by', e.target.value)} />
+            <select style={styles.input} value={form.paid_by} onChange={e => set('paid_by', e.target.value)}>
+              <option value="">Select person</option>
+              <option value="Hakeemuddin Bharmal">Hakeemuddin Bharmal</option>
+              <option value="Tahir Habib">Tahir Habib</option>
+            </select>
           </div>
 
           <div style={styles.field}>

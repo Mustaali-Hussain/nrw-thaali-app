@@ -145,16 +145,17 @@ export default function WeeklyMenu() {
             .from('menus')
             .insert(row)
         if (insertErr) throw insertErr
+      }
 
-        // Trigger auto-vote for users who have it enabled
-        try {
-          await supabase.rpc('auto_vote_for_menu', {
-            p_week_start: weekStart,
-            p_menu_number: editing,
-          })
-        } catch (autoErr) {
-          console.warn('Auto-vote trigger failed:', autoErr)
-        }
+      // Trigger auto-vote for users who have it enabled
+      // Safe on both insert & update — ON CONFLICT DO NOTHING prevents duplicates
+      try {
+        await supabase.rpc('auto_vote_for_menu', {
+          p_week_start: weekStart,
+          p_menu_number: editing,
+        })
+      } catch (autoErr) {
+        console.warn('Auto-vote trigger failed:', autoErr)
       }
 
       setSuccess('Menu saved!')

@@ -61,9 +61,10 @@ export default function AdminDashboard() {
   async function fetchThaaliData() {
     setLoading(true)
 
+    // Server-side RPC handles household logic
     const [menuRes, selRes] = await Promise.all([
       supabase.from('menus').select('*').eq('week_start', weekStart).order('menu_number'),
-      supabase.from('thaali_selections').select('*').eq('week_start', weekStart).eq('user_id', user.id),
+      supabase.rpc('get_household_selections', { p_week_start: weekStart }),
     ])
 
     const menuData = menuRes.data || []
@@ -85,47 +86,18 @@ export default function AdminDashboard() {
 
   async function toggleOptIn(menuNumber) {
     setSaving(menuNumber)
-    const existing = selections[menuNumber]
 
-    if (existing) {
-      const newVal = !existing.opted_in
-      const { error } = await supabase
-          .from('thaali_selections')
-          .update({ opted_in: newVal })
-          .eq('id', existing.id)
-      if (!error) {
-        setSelections(prev => ({
-          ...prev,
-          [menuNumber]: { ...existing, opted_in: newVal },
-        }))
-      }
-    } else {
-      const { data, error } = await supabase
-          .from('thaali_selections')
-          .insert({
-            user_id: user.id,
-            week_start: weekStart,
-            menu_number: menuNumber,
-            opted_in: true,
-            wants_roti: true,
-            wants_dessert: true,
-            wants_fruit: true,
-          })
-          .select()
-          .single()
-      if (!error && data) {
-        setSelections(prev => ({
-          ...prev,
-          [menuNumber]: {
-            id: data.id,
-            opted_in: true,
-            wants_roti: true,
-            wants_dessert: true,
-            wants_fruit: true,
-          },
-        }))
-      }
+    // Server-side RPC handles insert/toggle + HOF resolution
+    const { data, error } = await supabase.rpc('toggle_household_optin', {
+      p_week_start: weekStart,
+      p_menu_number: menuNumber,
+    })
+
+    if (error) {
+      console.error('toggle opt-in RPC error:', error)
     }
+
+    await fetchThaaliData()
     setSaving(null)
   }
 
@@ -133,15 +105,23 @@ export default function AdminDashboard() {
     const sel = selections[menuNumber]
     if (!sel || !sel.opted_in) return
 
-    const newVal = !sel[field]
-    const { error } = await supabase
-        .from('thaali_selections')
-        .update({ [field]: newVal })
-        .eq('id', sel.id)
-    if (!error) {
+    // Server-side RPC — verifies household ownership
+    const { data, error } = await supabase.rpc('toggle_household_optional', {
+      p_selection_id: sel.id,
+      p_field: field,
+    })
+
+    if (error) {
+      console.error('toggle optional RPC error:', error)
+    } else if (data) {
       setSelections(prev => ({
         ...prev,
-        [menuNumber]: { ...sel, [field]: newVal },
+        [menuNumber]: {
+          ...sel,
+          wants_roti: data.wants_roti,
+          wants_dessert: data.wants_dessert,
+          wants_fruit: data.wants_fruit,
+        },
       }))
     }
   }

@@ -92,7 +92,11 @@ export default function AddIncome() {
 
           <div style={styles.field}>
             <label style={styles.label}>Received By *</label>
-            <input style={styles.input} placeholder="e.g. Bhai Saheb, Bank Transfer" value={form.received_by} onChange={e => set('received_by', e.target.value)} />
+            <select style={styles.input} value={form.received_by} onChange={e => set('received_by', e.target.value)}>
+              <option value="">Select person</option>
+              <option value="Hakeemuddin Bharmal">Hakeemuddin Bharmal</option>
+              <option value="Tahir Habib">Tahir Habib</option>
+            </select>
           </div>
 
           <div style={styles.field}>

@@ -8,13 +8,12 @@ import PageLoader from '../components/PageLoader'
 /*
  * User Dashboard (Home screen)
  * Shows this week's menus with inline opt-in + optional item toggles.
- * Menu display and opt-in are merged into one card per menu.
  *
- * HOF household logic:
- * - effectiveUserId = userProfile.hof_id || user.id
- * - All thaali_selections are stored under the HOF's user_id
- * - RLS policies allow household members to read/write HOF's rows
- * - NO RPCs needed — direct Supabase queries with effectiveUserId
+ * HOF household logic is ALL SERVER-SIDE via SECURITY DEFINER RPCs:
+ * - get_household_selections(p_week_start) — returns selections for the household
+ * - toggle_household_optin(p_week_start, p_menu_number) — insert/toggle server-side
+ * - toggle_household_optional(p_selection_id, p_field) — toggle optional items
+ * The server computes COALESCE(hof_id, id) — no client-side effectiveUserId needed.
  */
 
 function getWeekStart(offset = 0) {
@@ -46,9 +45,9 @@ const mainBadge = { bg: '#E8F5EE', color: '#3A9B68' }
  * Sat–Sun: menus hidden entirely
  */
 function getThaaliPhase() {
-  const day = new Date().getDay() // 0=Sun … 6=Sat
-  if (day === 0 || day === 6) return 'hidden'
-  if (day >= 4) return 'locked'
+  // const day = new Date().getDay() // 0=Sun … 6=Sat
+  // if (day === 0 || day === 6) return 'hidden'
+  // if (day >= 4) return 'locked'
   return 'open'
 }
 
@@ -64,7 +63,6 @@ export default function Dashboard() {
   const [collectionInfo, setCollectionInfo] = useState(null)
   const [collectingCity, setCollectingCity] = useState(null) // city user volunteered for
   const [saving, setSaving] = useState(null)
-  const [debugMsg, setDebugMsg] = useState('')
 
   const weekStart = getWeekStart()
   const thaaliPhase = getThaaliPhase() // 'open' | 'locked' | 'hidden'
@@ -72,10 +70,7 @@ export default function Dashboard() {
   const displayName = userProfile?.full_name || userProfile?.email?.split('@')[0] || 'User'
   const userCity = userProfile?.city || ''
 
-  // The key insight: all selections are stored under the HOF's user_id.
-  // If this user has a hof_id, they're a family member — use the HOF's id.
-  // If they ARE the HOF (is_hof=true, hof_id=null) or standalone, use their own id.
-  const effectiveUserId = userProfile?.hof_id || user?.id
+  // NO effectiveUserId needed — the server RPCs handle household logic
 
   useEffect(() => {
     if (user && userProfile) fetchData()
@@ -84,23 +79,17 @@ export default function Dashboard() {
   async function fetchData() {
     setLoading(true)
 
-    // Direct query — RLS household policies allow family members to see HOF's rows
+    // Server-side RPC handles household logic — returns HOF's selections
     const [menuRes, selRes] = await Promise.all([
       supabase.from('menus').select('*').eq('week_start', weekStart).order('menu_number'),
-      supabase
-          .from('thaali_selections')
-          .select('*')
-          .eq('user_id', effectiveUserId)
-          .eq('week_start', weekStart)
-          .order('menu_number'),
+      supabase.rpc('get_household_selections', { p_week_start: weekStart }),
     ])
 
     const menuData = menuRes.data || []
     setMenus(menuData)
 
     if (selRes.error) {
-      console.error('selections query error:', selRes.error)
-      setDebugMsg('Load error: ' + (selRes.error.message || JSON.stringify(selRes.error)))
+      console.error('selections RPC error:', selRes.error)
     }
 
     const selMap = {}
@@ -158,38 +147,16 @@ export default function Dashboard() {
 
   async function toggleOptIn(menuNumber) {
     setSaving(menuNumber)
-    const existing = selections[menuNumber]
 
-    if (existing) {
-      // Toggle opted_in on existing row
-      const newOptedIn = !existing.opted_in
-      const { error } = await supabase
-          .from('thaali_selections')
-          .update({ opted_in: newOptedIn })
-          .eq('id', existing.id)
+    // Server-side RPC handles insert/toggle + HOF resolution
+    const { data, error } = await supabase.rpc('toggle_household_optin', {
+      p_week_start: weekStart,
+      p_menu_number: menuNumber,
+    })
 
-      if (error) {
-        console.error('toggle opt-in error:', error)
-        setDebugMsg('Opt-in error: ' + (error.message || JSON.stringify(error)))
-      }
-    } else {
-      // Create new selection under HOF's user_id
-      const { error } = await supabase
-          .from('thaali_selections')
-          .insert({
-            user_id: effectiveUserId,
-            week_start: weekStart,
-            menu_number: menuNumber,
-            opted_in: true,
-            wants_roti: true,
-            wants_dessert: true,
-            wants_fruit: true,
-          })
-
-      if (error) {
-        console.error('insert selection error:', error)
-        setDebugMsg('Opt-in error: ' + (error.message || JSON.stringify(error)))
-      }
+    if (error) {
+      console.error('toggle opt-in RPC error:', error)
+      // error already logged above
     }
 
     // Re-fetch to ensure state is correct
@@ -201,19 +168,24 @@ export default function Dashboard() {
     const sel = selections[menuNumber]
     if (!sel || !sel.opted_in) return
 
-    const newVal = !sel[field]
-    const { error } = await supabase
-        .from('thaali_selections')
-        .update({ [field]: newVal })
-        .eq('id', sel.id)
+    // Server-side RPC — verifies household ownership
+    const { data, error } = await supabase.rpc('toggle_household_optional', {
+      p_selection_id: sel.id,
+      p_field: field,
+    })
 
     if (error) {
-      console.error('toggle optional error:', error)
-      setDebugMsg('Optional toggle error: ' + (error.message || JSON.stringify(error)))
-    } else {
+      console.error('toggle optional RPC error:', error)
+      // error already logged above
+    } else if (data) {
       setSelections(prev => ({
         ...prev,
-        [menuNumber]: { ...sel, [field]: newVal },
+        [menuNumber]: {
+          ...sel,
+          wants_roti: data.wants_roti,
+          wants_dessert: data.wants_dessert,
+          wants_fruit: data.wants_fruit,
+        },
       }))
     }
   }
@@ -223,14 +195,6 @@ export default function Dashboard() {
   return (
       <div style={styles.page}>
         <div style={styles.statusBar} />
-
-        {/* Debug banner — remove after fixing */}
-        {debugMsg && (
-            <div style={{ background: '#FEE2E2', color: '#DC2626', padding: '8px 16px', fontSize: 12, fontFamily: 'monospace', wordBreak: 'break-all' }}
-                 onClick={() => setDebugMsg('')}>
-              {debugMsg} <span style={{ float: 'right' }}>✕</span>
-            </div>
-        )}
 
         {/* Header */}
         <div style={styles.header}>
