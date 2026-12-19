@@ -117,7 +117,7 @@ export default function AddThaaliCost() {
             <label style={styles.label}>Date *</label>
             <input
                 type="date"
-                style={styles.input}
+                style={{ ...styles.input, maxWidth: '100%' }}
                 value={form.date}
                 onChange={e => set('date', e.target.value)}
             />
@@ -127,7 +127,7 @@ export default function AddThaaliCost() {
             <label style={styles.label}>Hijri Date</label>
             <input
                 style={styles.input}
-                placeholder="e.g. 20 Jumadal Ula 1448"
+                placeholder="Hijri date"
                 value={form.hijri_date}
                 onChange={e => set('hijri_date', e.target.value)}
             />
@@ -137,7 +137,7 @@ export default function AddThaaliCost() {
             <label style={styles.label}>Khidmatguzaar</label>
             <input
                 style={styles.input}
-                placeholder="Name of the person cooking"
+                placeholder="Khidmatguzaar"
                 value={form.khidmatguzaar}
                 onChange={e => set('khidmatguzaar', e.target.value)}
             />
@@ -167,7 +167,7 @@ export default function AddThaaliCost() {
               <input
                   type="number"
                   style={styles.input}
-                  placeholder="e.g. 18"
+                  placeholder=""
                   value={form.no_of_thaalis}
                   onChange={e => set('no_of_thaalis', e.target.value)}
               />
@@ -207,7 +207,7 @@ export default function AddThaaliCost() {
             <label style={styles.label}>Menu</label>
             <input
                 style={styles.input}
-                placeholder="e.g. Chicken Biryani, Naan, Kheer"
+                placeholder="Menu items"
                 value={form.menu}
                 onChange={e => set('menu', e.target.value)}
             />
@@ -273,7 +273,7 @@ export default function AddThaaliCost() {
 
 const styles = {
   page: { display: 'flex', flexDirection: 'column', height: '100dvh', background: 'var(--bg)' },
-  scroll: { flex: 1, overflowY: 'auto', padding: '0 24px', WebkitOverflowScrolling: 'touch' },
+  scroll: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '0 24px', WebkitOverflowScrolling: 'touch' },
   field: { marginBottom: 16 },
   label: { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 },
   input: {

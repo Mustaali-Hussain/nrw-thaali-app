@@ -4,13 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0b98a6ed-a411-4678-8ea0-829d90ed440c" name="Changes" comment="Add budget balances and household selection RPCs">
+    <list default="true" id="0b98a6ed-a411-4678-8ea0-829d90ed440c" name="Changes" comment="Use profile city for collection zone">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/Collection.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/Collection.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/CookingKhidmat.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/CookingKhidmat.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/Dashboard.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/Dashboard.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/KhidmatHome.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/KhidmatHome.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/ZoneStatus.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/ZoneStatus.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/pages/AddExpense.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/AddExpense.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/pages/AddIncome.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/AddIncome.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/pages/AddThaaliCost.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/AddThaaliCost.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/pages/CollectionSettings.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/CollectionSettings.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/pages/WeeklyMenu.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/WeeklyMenu.jsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -97,7 +97,7 @@
       <workItem from="1795365738290" duration="71453000" />
       <workItem from="1796379329460" duration="15000" />
       <workItem from="1796658780549" duration="3088000" />
-      <workItem from="1797238099950" duration="16283000" />
+      <workItem from="1797238099950" duration="18363000" />
     </task>
     <task id="LOCAL-00001" summary="Keep thaali menus open">
       <option name="closed" value="true" />
@@ -123,16 +123,36 @@
       <option name="project" value="LOCAL" />
       <updated>1797715908423</updated>
     </task>
-    <option name="localTasksCounter" value="4" />
+    <task id="LOCAL-00004" summary="Use profile city for collection zone">
+      <option name="closed" value="true" />
+      <created>1797721909270</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1797721909270</updated>
+    </task>
+    <option name="localTasksCounter" value="5" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="Keep thaali menus open" />
     <MESSAGE value="Add cooking assignment and household support" />
     <MESSAGE value="Add budget balances and household selection RPCs" />
-    <option name="LAST_COMMIT_MESSAGE" value="Add budget balances and household selection RPCs" />
+    <MESSAGE value="Use profile city for collection zone" />
+    <option name="LAST_COMMIT_MESSAGE" value="Use profile city for collection zone" />
   </component>
 </project>

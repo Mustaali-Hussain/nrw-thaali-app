@@ -107,12 +107,12 @@ export default function AddExpense() {
 
           <div style={styles.field}>
             <label style={styles.label}>Date *</label>
-            <input type="date" style={styles.input} value={form.date} onChange={e => set('date', e.target.value)} />
+            <input type="date" style={{ ...styles.input, maxWidth: '100%' }} value={form.date} onChange={e => set('date', e.target.value)} />
           </div>
 
           <div style={styles.field}>
             <label style={styles.label}>Thaali Date</label>
-            <input type="date" style={styles.input} value={form.thaali_date} onChange={e => set('thaali_date', e.target.value)} />
+            <input type="date" style={{ ...styles.input, maxWidth: '100%' }} value={form.thaali_date} onChange={e => set('thaali_date', e.target.value)} />
           </div>
 
           <div style={styles.field}>
@@ -126,12 +126,12 @@ export default function AddExpense() {
 
           <div style={styles.field}>
             <label style={styles.label}>Paid For</label>
-            <input style={styles.input} placeholder="e.g. Ingredients, Transport" value={form.paid_for} onChange={e => set('paid_for', e.target.value)} />
+            <input style={styles.input} placeholder="Paid for" value={form.paid_for} onChange={e => set('paid_for', e.target.value)} />
           </div>
 
           <div style={styles.field}>
             <label style={styles.label}>Paid To</label>
-            <input style={styles.input} placeholder="e.g. REWE, Metro" value={form.paid_to} onChange={e => set('paid_to', e.target.value)} />
+            <input style={styles.input} placeholder="Paid to" value={form.paid_to} onChange={e => set('paid_to', e.target.value)} />
           </div>
 
           <div style={styles.field}>
@@ -141,12 +141,12 @@ export default function AddExpense() {
 
           <div style={styles.field}>
             <label style={styles.label}>Comments</label>
-            <textarea style={{ ...styles.input, minHeight: 70, resize: 'vertical' }} placeholder="Optional notes..." value={form.comments} onChange={e => set('comments', e.target.value)} />
+            <textarea style={{ ...styles.input, minHeight: 70, resize: 'vertical' }} placeholder="Comments" value={form.comments} onChange={e => set('comments', e.target.value)} />
           </div>
 
           <div style={styles.field}>
             <label style={styles.label}>Receipt Reference</label>
-            <input style={styles.input} placeholder="e.g. Receipt #123, Photo name" value={form.receipt_reference} onChange={e => set('receipt_reference', e.target.value)} />
+            <input style={styles.input} placeholder="Receipt reference" value={form.receipt_reference} onChange={e => set('receipt_reference', e.target.value)} />
           </div>
 
           {error && <div style={styles.errorBox}>{error}</div>}
@@ -164,7 +164,7 @@ export default function AddExpense() {
 
 const styles = {
   page: { display: 'flex', flexDirection: 'column', height: '100dvh', background: 'var(--bg)' },
-  scroll: { flex: 1, overflowY: 'auto', padding: '0 24px', WebkitOverflowScrolling: 'touch' },
+  scroll: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '0 24px', WebkitOverflowScrolling: 'touch' },
   warning: {
     display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px',
     background: '#FEF3C7', borderRadius: 10, border: '1px solid #FDE68A', marginBottom: 16,

@@ -258,7 +258,7 @@ export default function CollectionSettings() {
                         style={styles.input}
                         value={zones[city].contact_name}
                         onChange={e => set(city, 'contact_name', e.target.value)}
-                        placeholder="e.g. Mulla Saheb"
+                        placeholder="Contact person"
                     />
                   </div>
                   <div style={{ marginBottom: 12 }}>
@@ -267,7 +267,7 @@ export default function CollectionSettings() {
                         style={styles.input}
                         value={zones[city].address}
                         onChange={e => set(city, 'address', e.target.value)}
-                        placeholder="e.g. Musterstraße 12, 44135"
+                        placeholder="Address"
                     />
                   </div>
                   <div style={{ display: 'flex', gap: 10, overflow: 'hidden' }}>

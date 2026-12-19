@@ -87,7 +87,7 @@ export default function AddIncome() {
         <form onSubmit={handleSubmit} style={styles.scroll}>
           <div style={styles.field}>
             <label style={styles.label}>Date *</label>
-            <input type="date" style={styles.input} value={form.date} onChange={e => set('date', e.target.value)} />
+            <input type="date" style={{ ...styles.input, maxWidth: '100%' }} value={form.date} onChange={e => set('date', e.target.value)} />
           </div>
 
           <div style={styles.field}>
@@ -101,7 +101,7 @@ export default function AddIncome() {
 
           <div style={styles.field}>
             <label style={styles.label}>Description</label>
-            <input style={styles.input} placeholder="e.g. Monthly Collection, Donation" value={form.description} onChange={e => set('description', e.target.value)} />
+            <input style={styles.input} placeholder="Description" value={form.description} onChange={e => set('description', e.target.value)} />
           </div>
 
           <div style={styles.field}>
@@ -124,7 +124,7 @@ export default function AddIncome() {
 
 const styles = {
   page: { display: 'flex', flexDirection: 'column', height: '100dvh', background: 'var(--bg)' },
-  scroll: { flex: 1, overflowY: 'auto', padding: '0 24px', WebkitOverflowScrolling: 'touch' },
+  scroll: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '0 24px', WebkitOverflowScrolling: 'touch' },
   field: { marginBottom: 16 },
   label: { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 },
   input: {

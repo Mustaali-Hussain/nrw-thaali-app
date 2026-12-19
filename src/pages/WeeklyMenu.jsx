@@ -216,7 +216,7 @@ export default function WeeklyMenu() {
                       style={styles.input}
                       value={form.main}
                       onChange={e => setForm(f => ({ ...f, main: e.target.value }))}
-                      placeholder="e.g. Chicken Biryani"
+                      placeholder="Main dish"
                   />
                 </div>
                 <div>
@@ -225,7 +225,7 @@ export default function WeeklyMenu() {
                       style={styles.input}
                       value={form.roti}
                       onChange={e => setForm(f => ({ ...f, roti: e.target.value }))}
-                      placeholder="e.g. Naan, Chapati"
+                      placeholder="Roti"
                   />
                 </div>
                 <div>
@@ -234,7 +234,7 @@ export default function WeeklyMenu() {
                       style={styles.input}
                       value={form.dessert}
                       onChange={e => setForm(f => ({ ...f, dessert: e.target.value }))}
-                      placeholder="e.g. Kheer"
+                      placeholder="Dessert"
                   />
                 </div>
                 <div>
@@ -243,7 +243,7 @@ export default function WeeklyMenu() {
                       style={styles.input}
                       value={form.fruit}
                       onChange={e => setForm(f => ({ ...f, fruit: e.target.value }))}
-                      placeholder="e.g. Banana, Apple"
+                      placeholder="Fruit"
                   />
                 </div>
               </div>
